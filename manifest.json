@@ -1,0 +1,11 @@
+{
+  "name": "The Explorer's Dash",
+  "short_name": "Explorer's Dash",
+  "description": "Voice-controlled English runner for kids",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#05060f",
+  "theme_color": "#05060f",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

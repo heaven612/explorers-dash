@@ -6,13 +6,15 @@
   const cv = $('cv'), ctx = cv.getContext('2d');
   const W = 960, H = 540, GROUND = 410, PX = 210;
   let scale = 1, ox = 0, oy = 0;
+  const COARSE = matchMedia('(pointer:coarse)').matches;
+  const LOW = COARSE && Math.min(screen.width, screen.height) < 600; // phones: skip costly glow, fewer particles
   function resize() {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, LOW ? 2 : 3);
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
     scale = Math.min(cv.width / W, cv.height / H);
     ox = (cv.width - W * scale) / 2; oy = (cv.height - H * scale) / 2;
   }
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200)); resize();
 
   /* ---------- save data ---------- */
   const KEY = 'explorers-dash.v1';
@@ -158,7 +160,7 @@
 
   /* ---------- speech dispatch ---------- */
   function feed(list, final) {
-    if (!G || !G.listening || G.muted || G.introT > 0) return;
+    if (!G || !G.listening || G.muted || G.introT > 0 || paused()) return;
     if (G.phase === 1) p1Speech(list);
     else if (G.phase === 2) p2Speech(list, final);
     else if (G.phase === 3) p3Speech(list, final);
@@ -341,7 +343,7 @@
 
   /* ---------- finish + summary ---------- */
   function finishRun() {
-    if (!G || G.done) return; G.done = true; G.listening = false; stopRec();
+    if (!G || G.done) return; G.done = true; document.body.classList.remove('playing'); G.listening = false; stopRec();
     G.score += 300; save.coins += G.score; save.badges[G.u.id] = true; persist();
     $('hud').classList.add('hidden'); $('boss').classList.add('hidden'); $('devbar').classList.add('hidden'); $('coach').classList.add('hidden');
     const p1 = G.stats.filter(s => !s.phrase), phr = G.stats.filter(s => s.phrase).length;
@@ -384,7 +386,7 @@
     // gems
     G.gems.forEach(g => { g.x += (PX - g.x) * Math.min(1, rdt * 5); }); G.gems = G.gems.filter(g => Math.abs(g.x - PX) > 14);
     // ambient
-    while (G.amb.length < 46) G.amb.push({ x: rnd(0, W), y: rnd(0, H), s: rnd(1, 4), z: rnd(0.3, 1) });
+    while (G.amb.length < (LOW ? 24 : 46)) G.amb.push({ x: rnd(0, W), y: rnd(0, H), s: rnd(1, 4), z: rnd(0.3, 1) });
     G.amb.forEach(a => ambMove(a, dt));
     if (G.u.env === 'rain' && Math.random() < rdt * 0.35) G.flash = 0.18;
     sampleLevel(rdt);
@@ -413,7 +415,7 @@
   };
 
   /* ---------- drawing ---------- */
-  function glow(c, b) { ctx.shadowColor = c; ctx.shadowBlur = b; }
+  function glow(c, b) { if (LOW) return; ctx.shadowColor = c; ctx.shadowBlur = b; }
   function draw() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -570,10 +572,25 @@
     if (p.state === 'listen') label('🎤 Your turn!', W / 2, 90, 32, '#ffe14d');
   }
 
+  /* ---------- mobile: pause in portrait / background, fullscreen ---------- */
+  const paused = () => document.hidden || (innerHeight > innerWidth && innerWidth < 820);
+  function goFull(toggle) {
+    const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen;
+    const on = document.fullscreenElement || document.webkitFullscreenElement;
+    if (on) { if (toggle) (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (!f) return;
+    try {
+      const r = f.call(e);
+      const lock = () => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); };
+      if (r && r.then) r.then(lock).catch(() => {}); else lock();
+    } catch (err) { /* iPhone Safari has no element fullscreen: Add to Home Screen instead */ }
+  }
+  $('fs').onclick = () => goFull(true);
+
   /* ---------- loop ---------- */
   function frame(ts) {
     const rdt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
-    if (G && G.phase >= 1 && G.phase <= 3) { update(rdt); draw(); }
+    if (G && G.phase >= 1 && G.phase <= 3) { if (!paused()) update(rdt); draw(); }
     else if (G) draw();
     else drawIdle(rdt);
     requestAnimationFrame(frame);
@@ -589,10 +606,12 @@
   function start(ui) {
     if (ui > 7) ui = 0;
     initMic(); startRec();
+    if (COARSE) goFull(false);
+    document.body.classList.add('playing');
     if (window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('')); }
     newRun(ui, dev ? +$('devPhase').value : 1);
   }
-  function toMenu() { stopRec(); if (window.speechSynthesis) speechSynthesis.cancel(); G = null; $('hud').classList.add('hidden'); $('boss').classList.add('hidden'); $('coach').classList.add('hidden'); $('devbar').classList.add('hidden'); $('summary').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
+  function toMenu() { document.body.classList.remove('playing'); stopRec(); if (window.speechSynthesis) speechSynthesis.cancel(); G = null; $('hud').classList.add('hidden'); $('boss').classList.add('hidden'); $('coach').classList.add('hidden'); $('devbar').classList.add('hidden'); $('summary').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); }
   function renderMenu() {
     $('units').innerHTML = UNITS.map((u, i) => `<div class="card" style="--ac:${u.accent}" data-u="${i}"><b>${save.badges[u.id] ? '✅ ' : ''}Unit ${u.id}: ${u.name}</b><small>${u.vi}</small><small>${u.scene}</small><small>🎯 ${u.grammar}</small></div>`).join('');
     $('units').querySelectorAll('.card').forEach(c => c.onclick = () => start(+c.dataset.u));

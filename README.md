@@ -31,7 +31,10 @@ Combo x2/x3/x5 (3/6/10 in a row): aura, then a rainbow trail. Points become coin
 - Optional Gemini API key (stored only in this browser's localStorage) for open-ended AI dialogue. When set, the child's transcribed text is sent to Google; empty = fully offline. Never commit a key.
 
 ## Files
-`index.html` UI · `game.js` engine · `scoring.js` tested logic · `data.js` curriculum · `tests/`
+`index.html` UI · `manifest.json`/`icon.svg` home-screen install · `game.js` engine · `scoring.js` tested logic · `data.js` curriculum · `tests/`
 
 ## Known limits
 Speech recognition quality varies by browser/mic; thresholds in `scoring.js` (`PERFECT`, `GOOD`, `DIALOGUE_PASS`) are the knobs to tune after testing with real children. Not verified here with a real microphone or at 60 FPS.
+
+## Tablet and phone
+Landscape layout scales to any screen; portrait shows a "turn your device" prompt and pauses the game. Starting a unit on a touch device goes fullscreen and locks landscape where the browser allows (iPhone Safari has no fullscreen: use Share > Add to Home Screen for the installed fullscreen app). Phones use a lighter render mode (no glow blur, fewer particles). Needs Chrome on Android or Chrome/Edge on tablets for speech recognition; iOS Safari recognition is unreliable.
