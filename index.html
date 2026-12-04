@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Explorer's Dash</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05060f;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas{position:fixed;inset:0;display:block}
+.hidden{display:none!important}
+button{font:inherit;color:#fff;background:#12172e;border:2px solid #00f0ff;border-radius:12px;padding:10px 18px;cursor:pointer;box-shadow:0 0 12px #00f0ff55}
+button:hover{background:#1b2347}
+button.pri{background:#00f0ff;color:#04101a;font-weight:800;box-shadow:0 0 18px #00f0ff}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:10px 16px;font-weight:700;text-shadow:0 0 8px #000;pointer-events:none}
+#hud>*{pointer-events:auto}
+#hud .sp{flex:1}
+#hud .pill{background:#0008;border:1px solid #fff3;border-radius:20px;padding:4px 12px}
+#combo{color:#ffe14d;font-size:20px}
+#mic{width:90px;height:10px;background:#fff2;border-radius:6px;overflow:hidden}
+#mic i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00f0ff,#ff4fd8)}
+#banner{position:fixed;left:0;right:0;top:26%;text-align:center;pointer-events:none}
+.pop{font-size:clamp(30px,7vw,64px);font-weight:900;letter-spacing:2px;animation:pop 1s ease-out forwards;text-shadow:0 0 20px currentColor,0 0 4px #000;position:absolute;left:0;right:0}
+@keyframes pop{0%{transform:scale(.5);opacity:0}20%{transform:scale(1.15);opacity:1}100%{transform:translateY(-50px) scale(1);opacity:0}}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0009;text-align:center;pointer-events:none;animation:fade 2.4s forwards}
+#intro h2{font-size:clamp(28px,6vw,54px);margin:0;text-shadow:0 0 24px #00f0ff}
+#intro p{font-size:clamp(16px,2.6vw,24px);max-width:80%}
+@keyframes fade{0%,75%{opacity:1}100%{opacity:0}}
+#coach{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000a;text-align:center;pointer-events:none}
+#coach .big{font-size:clamp(40px,10vw,110px);font-weight:900;color:#ffe14d;text-shadow:0 0 30px #ff9100}
+#coach .syl{font-size:clamp(24px,5vw,56px);letter-spacing:4px;color:#00f0ff}
+#coach .hint{margin-top:14px;font-size:clamp(14px,2.4vw,22px);opacity:.9}
+#boss{position:fixed;left:0;right:0;bottom:0;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+#sub{background:#000b;border:2px solid #fff4;border-radius:14px;padding:12px 20px;max-width:min(860px,94vw);font-size:clamp(15px,2.6vw,24px);text-align:center}
+#sub b{color:#ffe14d}
+#chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#chips span{background:#1b2347;border:2px dashed #ff4fd8;border-radius:20px;padding:4px 14px;font-size:clamp(14px,2.2vw,20px);color:#ffb3f0}
+#wave{display:flex;gap:4px;align-items:flex-end;height:34px}
+#wave i{width:8px;background:#00f0ff;border-radius:3px;height:4px;transition:height .06s}
+.screen{position:fixed;inset:0;overflow:auto;background:radial-gradient(ellipse at top,#16234d,#05060f 70%);padding:20px;text-align:center}
+.screen h1{font-size:clamp(30px,6vw,56px);margin:6px 0;color:#00f0ff;text-shadow:0 0 24px #00f0ff}
+.screen h1 small{display:block;font-size:.35em;color:#ff4fd8;text-shadow:none;letter-spacing:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;max-width:1000px;margin:14px auto}
+.card{padding:12px;text-align:left;border-radius:14px;background:#0d1330;border:2px solid var(--ac);box-shadow:0 0 14px var(--ac)55;cursor:pointer}
+.card:hover{background:#151d44}
+.card b{font-size:18px}.card small{display:block;opacity:.75}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center;margin:10px auto;max-width:1000px}
+.skin{padding:8px 12px;font-size:14px}
+.skin.on{background:#00f0ff;color:#04101a}
+details{max-width:1000px;margin:14px auto;text-align:left;background:#0008;border:1px dashed #fff4;border-radius:10px;padding:8px 14px}
+details input[type=text],details input[type=password],details select{background:#0b1024;color:#fff;border:1px solid #fff5;border-radius:8px;padding:6px 10px;font:inherit}
+.stat{display:inline-block;margin:6px 12px;font-size:20px}.stat b{display:block;font-size:34px;color:#ffe14d}
+.weak{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px}
+.weak button{display:block;text-align:center}
+.weak small{display:block;opacity:.75}
+#devbar{position:fixed;left:8px;bottom:8px;background:#000c;padding:6px 10px;border-radius:8px;font-size:12px;display:flex;gap:8px;align-items:center}
+#devbar input{background:#0b1024;color:#fff;border:1px solid #fff5;border-radius:6px;padding:4px 8px}
+#warn{background:#5a1a1a;border-radius:10px;padding:8px 14px;max-width:760px;margin:8px auto}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" class="hidden">
+  <button id="exit">☰ Menu</button>
+  <span class="pill" id="hUnit"></span>
+  <span class="pill" id="hPhase"></span>
+  <span class="sp"></span>
+  <span id="combo"></span>
+  <span class="pill" id="hEnergy"></span>
+  <span class="pill">⭐ <span id="hScore">0</span></span>
+  <span class="pill">🎤 <span id="mic"><i></i></span></span>
+</div>
+<div id="banner"></div>
+<div id="coach" class="hidden"><div class="big"></div><div class="syl"></div><div class="hint">Listen… then say it!</div></div>
+<div id="boss" class="hidden"><div id="sub"></div><div id="chips"></div><div id="wave"></div></div>
+<div id="devbar" class="hidden">DEV: 1 perfect · 2 good · 3 miss · Enter pass · N next phase —
+  <input id="devSay" placeholder="simulate speech" size="22"><button id="devGo" style="padding:2px 8px">say</button></div>
+
+<div id="menu" class="screen">
+  <h1>The Explorer's Dash<small>VOICE-CONTROLLED ADVENTURE · SPEAK TO RUN</small></h1>
+  <p>Your <b>voice</b> is the controller. Say the word on each obstacle, read the rhythm phrases, then talk to the guardian!</p>
+  <div id="warn" class="hidden"></div>
+  <div class="grid" id="units"></div>
+  <div class="row" id="skins"></div>
+  <div class="row">
+    <label>🎤 Mic sensitivity <input type="range" id="sens" min="0.5" max="3" step="0.1"></label>
+    <label>🏃 Speed
+      <select id="speed"><option value="normal">Normal</option><option value="fast">Fast</option></select></label>
+    <span>💰 <b id="coins">0</b> coins</span>
+  </div>
+  <details><summary>Developer / QA</summary>
+    <p><label><input type="checkbox" id="devOn"> Enable keyboard debug (1 perfect · 2 good · 3 miss · Enter = pass · N = skip phase) and typed-speech box</label></p>
+    <p>Start at phase <select id="devPhase"><option value="1">1 Dash</option><option value="2">2 Rhythm</option><option value="3">3 Boss</option></select></p>
+    <p>Optional Gemini API key for open dialogue (stored only in this browser; the child's transcript text is sent to Google when set):
+      <input type="password" id="aiKey" size="30" placeholder="leave empty = offline matching"></p>
+  </details>
+</div>
+
+<div id="summary" class="screen hidden"></div>
+
+<script src="data.js"></script>
+<script src="scoring.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
